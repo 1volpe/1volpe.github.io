@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portfolio — Swiss Style</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <nav class="grid-container navbar">
+        <div class="col-logo">Nome Cognome</div>
+        <div class="col-links">
+            <a href="#index">Index</a>
+            <a href="#about">About</a>
+        </div>
+    </nav>
+
+    <section id="home" class="section-home">
+        <canvas id="swissCanvas"></canvas>
+        <div class="home-content grid-container">
+            <h1 class="col-title">Graphic Designer <br>& Art Director</h1>
+        </div>
+    </section>
+
+    <section id="index" class="section-index grid-container">
+        <div class="col-label">Progetti Selezionati</div>
+        <ul class="col-projects project-list">
+            <li class="project-item" data-image="https://picsum.photos/400/500?random=1">
+                <h2>01. Tipografia Dinamica</h2>
+                <span class="year">2023</span>
+            </li>
+            <li class="project-item" data-image="https://picsum.photos/400/500?random=2">
+                <h2>02. Rebranding Museale</h2>
+                <span class="year">2022</span>
+            </li>
+            <li class="project-item" data-image="https://picsum.photos/400/500?random=3">
+                <h2>03. Manifesto Modernista</h2>
+                <span class="year">2021</span>
+            </li>
+        </ul>
+    </section>
+
+    <section id="about" class="section-about grid-container">
+        <div class="col-label">Profilo</div>
+        <div class="col-bio">
+            <p>Graphic designer e art director. Specializzato in brand identity e sistemi visivi rigorosi, guidati dalla funzionalità e dall'ordine matematico dello stile svizzero.</p>
+            <ul class="contact-links">
+                <li><a href="mailto:hello@email.com">hello@email.com</a></li>
+                <li><a href="https://behance.net" target="_blank">Behance ↗</a></li>
+                <li><a href="https://instagram.com" target="_blank">Instagram ↗</a></li>
+            </ul>
+        </div>
+    </section>
+
+    <div id="project-preview" class="preview-container"></div>
+
+    <script src="script.js"></script>
+</body>
+</html>
