@@ -109,11 +109,11 @@
   }
   link.addEventListener('dragstart', e => e.preventDefault());
   link.addEventListener('pointerdown', e => {
-    met = true; if (e.button || leaving || sign || !e.isPrimary) return;
+    met = true; if (e.button || leaving || sign || shown || !e.isPrimary) return;
     pen = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t: e.timeStamp, w: .16, on: false }; try { link.setPointerCapture(e.pointerId); } catch (_) {}
   });
   link.addEventListener('pointermove', e => {
-    if (!e.isPrimary || leaving || sign) return; met = true;
+    if (!e.isPrimary || leaving || sign || shown) return; met = true;
     if (!pen) return trail(e.clientX, e.clientY);
     if (!pen.on) { if (Math.hypot(e.clientX - pen.x0, e.clientY - pen.y0) < 7) return; pen.on = true; line = []; strokes.push(line); }
     const all = e.getCoalescedEvents ? e.getCoalescedEvents() : []; change(() => { (all.length ? all : [e]).forEach(draw); shade(); }); wake();
@@ -129,25 +129,29 @@
   link.addEventListener('pointerup', lift); link.addEventListener('pointercancel', lift); link.addEventListener('pointerleave', () => { if (!pen) lx = null; });
 
   /* the polaroid: drag it around, click it to bring it closer, then change its picture and sign it. Nothing leaves the browser */
-  const pola = $('.pola'), pic = $('.pic img'), sig = $('.sig'), pick = $('.pola input'), signing = $('.signing'), PW = 112, PH = 139, TILT = -5;
-  let spot = [845, 640], at = [0, 0], grab = null, dropped = -1e4, sign = false;
-  const put = (x, y, t) => { pola.style.setProperty('--x', x - PW / 2 + 'px'); pola.style.setProperty('--y', y - PH / 2 + 'px'); pola.style.transform = t; };
-  function place() {
-    const s = W <= 760 ? .8 : Math.max(.85, Math.min(1.25, S / .58));
-    if (sign) { const k = Math.min(W * .9 / PW, H * .72 / PH, 4.4); put(W / 2, H / 2 - 16, `scale(${k})`); signing.style.top = H / 2 - 16 + PH * k / 2 + 4 + 'px'; return; }
-    at = [Math.max(PW * s / 2, Math.min(W - PW * s / 2, ox + spot[0] * S)), Math.max(PH * s / 2, Math.min(H - PH * s / 2, oy + spot[1] * S)), s];
-    put(at[0], at[1], `rotate(${TILT}deg) scale(${s})`);
+  const pola = $('.pola'), pic = $('.pic img'), sig = $('.sig'), pick = $('.pola input'), signing = $('.signing'), PW = 112, PH = 139;
+  let sign = false;
+  function loose(el, w, h, tilt, spot, free) {                     // something lying on the drawing that can be moved around
+    let grab = null, dropped = -1e4; const o = { at: [0, 0] };
+    o.put = (x, y, t) => { el.style.setProperty('--x', x - w / 2 + 'px'); el.style.setProperty('--y', y - h / 2 + 'px'); el.style.transform = t; };
+    o.rest = () => { const s = W <= 760 ? .8 : Math.max(.85, Math.min(1.25, S / .58)); o.at = [Math.max(w * s / 2, Math.min(W - w * s / 2, ox + spot[0] * S)), Math.max(h * s / 2, Math.min(H - h * s / 2, oy + spot[1] * S))]; o.put(o.at[0], o.at[1], `rotate(${tilt}deg) scale(${s})`); };
+    o.glide = () => { el.classList.add('ease'); setTimeout(() => el.classList.remove('ease'), 550); };
+    o.moved = () => performance.now() - dropped < 300;
+    el.addEventListener('pointerdown', e => { met = true; if (e.button || leaving || !free()) return; grab = { x: e.clientX, y: e.clientY, cx: o.at[0], cy: o.at[1], on: false }; });
+    el.addEventListener('pointermove', e => {
+      if (!grab) return; const dx = e.clientX - grab.x, dy = e.clientY - grab.y;
+      if (!grab.on) { if (Math.hypot(dx, dy) < 6) return; grab.on = true; el.classList.add('drag'); el.setPointerCapture(e.pointerId); }
+      spot = [(grab.cx + dx - ox) / S, (grab.cy + dy - oy) / S]; o.rest();
+    });
+    const drop = () => { if (grab && grab.on) { dropped = performance.now(); spot = [(o.at[0] - ox) / S, (o.at[1] - oy) / S]; el.classList.remove('drag'); } grab = null; };
+    el.addEventListener('pointerup', drop); el.addEventListener('pointercancel', drop); el.addEventListener('pointerleave', () => { if (grab && !grab.on) grab = null; });
+    return o;
   }
-  const glide = () => { pola.classList.add('ease'); setTimeout(() => pola.classList.remove('ease'), 550); };
-  pola.addEventListener('pointerdown', e => { met = true; if (e.button || sign || leaving) return; grab = { x: e.clientX, y: e.clientY, cx: at[0], cy: at[1], on: false }; });
-  pola.addEventListener('pointermove', e => {
-    if (!grab) return; const dx = e.clientX - grab.x, dy = e.clientY - grab.y;
-    if (!grab.on) { if (Math.hypot(dx, dy) < 6) return; grab.on = true; pola.classList.add('drag'); pola.setPointerCapture(e.pointerId); }
-    spot = [(grab.cx + dx - ox) / S, (grab.cy + dy - oy) / S]; place();
-  });
-  const drop = () => { if (grab && grab.on) { dropped = performance.now(); spot = [(at[0] - ox) / S, (at[1] - oy) / S]; pola.classList.remove('drag'); } grab = null; };
-  pola.addEventListener('pointerup', drop); pola.addEventListener('pointercancel', drop); pola.addEventListener('pointerleave', () => { if (grab && !grab.on) grab = null; });
-  const moved = () => performance.now() - dropped < 300;
+  const card = loose(pola, PW, PH, -5, [845, 640], () => !sign), glide = card.glide, moved = card.moved;
+  function place() {
+    if (sign) { const k = Math.min(W * .9 / PW, H * .72 / PH, 4.4); card.put(W / 2, H / 2 - 16, `scale(${k})`); signing.style.top = H / 2 - 16 + PH * k / 2 + 4 + 'px'; } else card.rest();
+    spin();
+  }
   $('.pic').addEventListener('click', () => { if (sign) pick.click(); else if (!moved()) open(); });
   async function photo(file) {
     if (!file || !/^image\//.test(file.type)) return;
@@ -202,23 +206,75 @@
   $('.done').addEventListener('click', () => { close(); sig.focus({ preventScroll: true }); });
   addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
 
+  /* the CD. Nothing is loaded from Spotify until it is opened. The play button is Spotify's own, because playback started
+     from outside it gives previews even to people who are signed in */
+  const cd = $('.cd'), deck = $('.deck'), disc = loose(cd, 112, 112, 0, [1290, 890], () => !shown && !shell), list = cd.dataset.list;
+  let shown = false, played = false, shell = false, asked = false;
+  function spin() {
+    if (shown) {
+      const tall = W <= 760, q = Math.min(352, W * .84, H - 230), h = list ? q : q * .8, all = h + 100, up = list && tall ? q * .3 : 0, top = Math.max(up + 12, (H - all + up) / 2), left = (W - q) / 2 + (list && !tall ? q * .175 : 0);
+      deck.style.setProperty('--q', q + 'px'); deck.style.transform = `translate(${left}px,${top}px)`; $('.sleeve').style.height = h + 'px';
+      const f = $('.sleeve iframe'); if (f) f.style.height = f.style.width = q + 'px';
+      return list ? tall ? disc.put(W / 2, top + q * .17, `scale(${q * .94 / 112})`) : disc.put(left + q * .12, top + q / 2, `scale(${q * .94 / 112})`) : disc.put(W / 2, top + h / 2 - 8, `scale(${h * .94 / 112})`);
+    }
+    shell ? disc.put(W - (W <= 760 ? 34 : 46), H - (W <= 760 ? 78 : 84), `scale(${W <= 760 ? .4 : .46})`) : disc.rest();
+  }
+  function load() {
+    if (asked || !list) return; asked = true; const slot = $('.sleeve div'), q = parseFloat(deck.style.getPropertyValue('--q'));
+    const plain = () => { const a = document.createElement('a'); a.href = list; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'Apri la playlist su Spotify'; $('.sleeve').replaceChildren(a); };
+    window.onSpotifyIframeApiReady = api => api.createController(slot, { url: list, width: q, height: q }, c => {
+      spin(); c.addListener('playback_update', e => { const on = !e.data.isPaused; cd.classList.toggle('play', on); if (on) { played = true; body.classList.add('tune'); } });
+    });
+    const s = document.createElement('script'); s.src = 'https://open.spotify.com/embed/iframe-api/v1'; s.async = true; s.onerror = plain; body.append(s);
+  }
+  function show(on) { if (shown === on) return; shown = on; body.classList.toggle('disc', on); deck.inert = !on; disc.glide(); spin(); if (on) load(); }
+  cd.addEventListener('click', () => { if (!sign && !disc.moved()) show(!shown); });
+  addEventListener('keydown', e => { if (e.key === 'Escape') show(false); });
+  $('.tip').addEventListener('submit', e => {                      // a suggestion travels by mail; if no mail program answers, Instagram is offered
+    e.preventDefault(); const mail = $('.foot a[href^=mailto]').href, lost = $('.lost'), song = e.target.q.value.trim(); if (!song) return; lost.textContent = '';
+    let gone = false; const off = () => { gone = true; }; addEventListener('blur', off, { once: true });
+    location.href = `${mail}?subject=${encodeURIComponent('Un pezzo per te')}&body=${encodeURIComponent(song)}`;
+    setTimeout(() => { removeEventListener('blur', off); if (gone) return e.target.reset(); const a = document.createElement('a'); a.href = $('.foot a[href*=instagram]').href; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'Instagram'; lost.append('La mail non si è aperta? Mandamelo su ', a, '.'); }, 1500);
+  });
+
   /* click: the works page is already loaded behind the home. The fade itself is in style.css */
-  let ready = null;
-  function peek() {
-    if (ready || still) return; const f = document.createElement('iframe');
-    ready = new Promise(ok => { f.onload = () => ok(true); }); f.className = 'behind'; f.src = link.getAttribute('href'); f.tabIndex = -1; f.setAttribute('aria-hidden', 'true'); body.prepend(f);
+  let ready = null, page = null; const here = location.pathname, title = document.title;
+  function peek(href) {
+    if (ready && !href || still && !played) return; const f = page || document.createElement('iframe'), was = f.src, to = new URL(href || link.getAttribute('href'), location).href; if (was === to) return;
+    ready = new Promise(ok => { f.addEventListener('load', () => ok(true), { once: true }); }); f.className = 'behind'; f.src = to; f.tabIndex = -1; f.setAttribute('aria-hidden', 'true');
+    if (!page) { page = f; f.addEventListener('load', inside); body.prepend(f); }
   }
   async function enter(href) {
-    if (leaving) return; leaving = true; peek(); const go = () => { location.href = href; };
-    if (!await Promise.race([ready, new Promise(no => setTimeout(no, 900))])) return go();       // slow connection: no show, just go
-    body.classList.add('in'); setTimeout(go, 880);
+    if (leaving) return; leaving = true; peek(played ? href : ''); const go = () => { location.href = href; };
+    if (!await Promise.race([ready, new Promise(no => setTimeout(no, played ? 4000 : 900))])) return go();       // slow connection: no show, just go
+    let doc = null; try { doc = played && page.contentDocument; } catch (e) {}
+    body.classList.add('in'); if (doc) { shell = true; disc.glide(); spin(); }
+    setTimeout(doc ? () => { history.pushState({ in: 1 }, '', href); settle(true); inside(); } : go, still ? 0 : 880);
   }
-  document.querySelectorAll('.field,.bar nav a:first-child').forEach(a => a.addEventListener('click', e => {
+  function settle(on) {                                            // swap between the home and the works opened inside it
+    shell = on; leaving = false; body.classList.remove('in'); body.classList.toggle('shell', on); $('main').inert = on; page.tabIndex = on ? 0 : -1; on ? page.removeAttribute('aria-hidden') : page.setAttribute('aria-hidden', 'true');
+    if (!on) { document.title = title; hot.clear(); rest(1); wake(); } disc.glide(); spin();
+  }
+  function inside() {                                              // each page opened there: keep address and title right, and handle its links home and out
+    if (!shell || leaving) return; const w = page.contentWindow, d = w.document; if (d.hooked) return; d.hooked = true; page.title = document.title = d.title;
+    if (w.location.pathname !== location.pathname) history.replaceState({ in: 1 }, '', w.location.pathname + w.location.hash);
+    d.addEventListener('click', e => {
+      if (shown) { e.preventDefault(); e.stopPropagation(); return show(false); }
+      const a = e.target.closest && e.target.closest('a[href]'); if (!a || e.metaKey || e.ctrlKey || e.shiftKey) return;
+      if (/^http/.test(a.protocol) && a.origin !== location.origin) { a.target = '_blank'; a.rel = 'noopener'; }
+      else if (a.origin === location.origin && a.pathname.replace(/index\.html$/, '') === here.replace(/index\.html$/, '')) { e.preventDefault(); e.stopPropagation(); history.pushState(null, '', here); settle(false); }
+    }, true);
+    d.addEventListener('keydown', e => { if (e.key === 'Escape') show(false); });
+  }
+  addEventListener('popstate', () => {
+    const home = location.pathname === here; if (!page || home === !shell) return; settle(!home); if (!home) inside();
+  });
+  document.querySelectorAll('.field,.bar nav a').forEach(a => a.addEventListener('click', e => {
     if (e.button || e.metaKey || e.ctrlKey || e.shiftKey) return;
     if (a === link && performance.now() - drew < 400) return e.preventDefault();            // that was a stroke, not a click
-    if (a === link && sign) { e.preventDefault(); return close(); }                          // a click outside puts the polaroid back
-    if (still) { if (a !== link) location.href = link.href; return; }
-    e.preventDefault(); close(); enter(link.getAttribute('href'));
+    if (a === link && (sign || shown)) { e.preventDefault(); close(); return show(false); }  // a click outside puts things back
+    const first = a === link || a.getAttribute('href') === link.getAttribute('href'); if (!played && (still || !first)) return;
+    e.preventDefault(); close(); show(false); enter(a.getAttribute('href'));
   }));
 
   /* until someone moves, a slow invisible hand lights the dots */
