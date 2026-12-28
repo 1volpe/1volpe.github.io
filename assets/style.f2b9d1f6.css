@@ -67,8 +67,8 @@ ul,ol{list-style:none}
 .tile:focus-visible .cap{opacity:1}
 @media (hover:hover) and (pointer:fine){
   .tile:hover .cap{opacity:1}
-  .pola .pic:hover span,.pola .sig:hover span{opacity:1}
-  .tags a:hover{color:var(--touch)}
+  .sign .pola .pic:hover span{opacity:1}
+  .home:not(.sign) .pola:hover .pic img{scale:1.06}
   .bar nav a:hover span,.foot a:hover span{background-size:100% 1px}
   .say button:hover{color:var(--touch)}
   .text a:hover,.all:hover,.contact a:hover,.contact button:hover{color:var(--touch)}
@@ -144,16 +144,10 @@ main{display:block;padding-bottom:calc(var(--bar) + 8px)}
 .field{position:fixed;inset:0;display:block;z-index:1;cursor:crosshair;touch-action:none;-webkit-tap-highlight-color:transparent}
 .field canvas{position:absolute;inset:0;width:100%;height:100%}
 .make{position:fixed;left:0;right:0;bottom:calc(var(--bar) - 10px);z-index:41;height:36px;display:flex;justify-content:center;align-items:center;gap:clamp(14px,1.8vw,28px);font-weight:700;pointer-events:none}
-.make button,.signing button{height:44px;font-weight:700;pointer-events:auto;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}
-.make [hidden],.signing[hidden]{display:none}
-.make p{text-align:center;text-wrap:balance}
-.who,.tags{position:fixed;z-index:41;bottom:calc(var(--bar) + 26px);font-size:clamp(13px,1.2vw,19px);line-height:1.22;letter-spacing:-.01em}
-.who{left:var(--pad);pointer-events:none}
-.who b,.who span{display:block;width:max-content}
-.who span:nth-of-type(1){margin-left:1.6em}.who span:nth-of-type(2){margin-left:3.2em}
-.tags{right:var(--pad);padding:.75em 1.1em .8em;border:1.5px dotted #fff;rotate:-2.5deg}
-.tags a{display:inline-block;padding:3px 0;transition:color .15s ease}
-.tags a:nth-of-type(3){margin-left:1em}
+.signing button{height:44px;font-weight:700;pointer-events:auto;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}
+.signing[hidden]{display:none}
+.make p{text-align:center;text-wrap:balance;transition:opacity .25s ease}
+.make p.gone{opacity:0}
 /* the polaroid: 112 wide, scaled up while someone signs */
 .pola{position:fixed;left:0;top:0;z-index:42;width:112px;padding:7px 7px 0;background:#fff;color:#000;cursor:grab;touch-action:none;transform-origin:50% 50%;user-select:none;-webkit-user-select:none}
 .pola.drag{cursor:grabbing}
@@ -161,24 +155,23 @@ main{display:block;padding-bottom:calc(var(--bar) + 8px)}
 .pola button{display:block;width:98px;position:relative;cursor:inherit;touch-action:none}
 .pola .pic{height:98px;overflow:hidden}
 .pola .pic img{width:100%;height:100%;object-fit:cover;pointer-events:none}
-.pola .sig{height:34px;padding:4px 0}
-.pola .sig::after{content:"";position:absolute;inset:0 -7px -8px}
-.pola svg{display:block;width:98px;height:26px;overflow:visible}
-.pola .yours{fill:none;stroke:#000;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
-.pola button span{position:absolute;inset:0;display:grid;place-items:center;font-size:11px;font-weight:700;opacity:0;transition:opacity .15s ease}
+.pola .sig{height:34px}
+.pola .sig canvas{position:absolute;left:-7px;top:0;width:112px;height:34px}
+/* the pen: its tip sits on the ink, home.js leans it into the movement */
+.nib{position:fixed;left:0;top:0;z-index:44;width:42px;height:147px;transform-origin:50% 97.96%;pointer-events:none;opacity:0;transition:opacity .15s ease;stroke:#000;stroke-width:1.2;stroke-linejoin:round}
+.nib.on{opacity:1}
+.pola button span{position:absolute;inset:0;display:grid;place-items:center;font-size:5px;font-weight:700;opacity:0;transition:opacity .15s ease}
 .pola .pic span{background:#000;color:#fff}
-.pola .sig span{background:#fff}
-.pola button:focus-visible span{opacity:1}
+.sign .pola .pic:focus-visible span{opacity:1}
+.pola:not(.drag) .pic img{transition:scale .3s var(--out)}
 .signing{position:fixed;left:0;right:0;z-index:43;display:flex;justify-content:center;align-items:center;gap:20px;font-weight:700;pointer-events:none}
-.sign .pola .pic{pointer-events:none}
-.sign .pola .sig{cursor:crosshair}
-.sign .pola .sig span{display:none}
+.sign .pola .pic{cursor:pointer}
+.sign .pola .sig{cursor:none}
 .field{transition:opacity .3s ease}
 .sign .field{opacity:.22}
-.sign .field,.sign .tags{pointer-events:none}
-.sign .make,.sign .who,.sign .tags{visibility:hidden}
-.home .make,.home .who,.home .tags{transition:opacity .25s ease}
-.home.in .make,.home.in .who,.home.in .tags{opacity:0}
+.sign .make{visibility:hidden}
+.home .make{transition:opacity .25s ease}
+.home.in .make{opacity:0}
 .home .bar a,.home .foot .adapt{transition:opacity .25s ease}
 .home.in .bar a,.home.in .foot .adapt{opacity:0}
 .behind{position:fixed;inset:0;width:100%;height:100%;border:0;pointer-events:none;visibility:hidden}
@@ -212,8 +205,7 @@ main{display:block;padding-bottom:calc(var(--bar) + 8px)}
   .lines>div{grid-template-columns:minmax(0,1fr);gap:4px}
   .rows a{grid-template-columns:84px minmax(0,1fr) auto}
   .rows a span:first-of-type{display:none}
-  .who,.tags{bottom:calc(var(--bar) + 44px)}
-  .who span:nth-of-type(1){margin-left:.8em}.who span:nth-of-type(2){margin-left:1.6em}
+  .signing{flex-wrap:wrap;gap:0 24px}.signing span{flex:0 0 100%;text-align:center;padding-top:8px}
   .over{max-width:none}
   /* on a phone the words sit too close together to cover the text one by one */
   .bar:has([data-ink=page])::before,.foot:has([data-ink=page])::before{content:"";position:fixed;inset:0 0 auto;height:var(--bar);background:#000;z-index:39}
