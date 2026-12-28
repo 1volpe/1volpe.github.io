@@ -1,6 +1,6 @@
 // Home. The drawing is a field of dot sizes (dots.json) read on one even grid, so every dot is the same distance from the
 // next. Moving over it lights the dots white. Dragging adds a limb on that same grid: blue at the edge, red further in,
-// yellow at the core. A plain click flies into the dot. The polaroid opens to take the visitor's picture and signature.
+// yellow at the core. A plain click goes in: the works page cuts through the drawing. The polaroid opens to take the visitor's picture and signature.
 (function () {
   const $ = s => document.querySelector(s), link = $('.field'), cv = link.querySelector('canvas'), ctx = cv.getContext('2d');
   const base = document.createElement('canvas'), bx = base.getContext('2d'), body = document.body;
@@ -17,7 +17,7 @@
   };
 
   const strokes = [];                                              // the visitor's, as [x, y, half width] in drawing units, so they fit any screen. Reloading starts over
-  let W, H, S, G, ox, oy, dpr, cols, rows, N = 0, X, Y, own, ink, hide, tone, raf = 0, born = 0, zoom = null;
+  let W, H, S, G, ox, oy, dpr, cols, rows, N = 0, X, Y, own, ink, hide, tone, raf = 0, born = 0, leaving = false;
   const hot = new Map();                                           // dot -> [when lit, radius it grows from]
   const size = i => Math.max(own[i], ink[i]);
   const R = i => { const v = size(i); return hide[i] || !v ? 0 : Math.max(.5, Math.min(.46, v * 1.14) * G); };
@@ -25,7 +25,7 @@
   function layout() {
     W = innerWidth; H = innerHeight; dpr = Math.min(devicePixelRatio || 1, 2);
     cv.width = base.width = Math.round(W * dpr); cv.height = base.height = Math.round(H * dpr);
-    const top = 58, low = W <= 760 ? 104 : 88, side = W <= 760 ? 6 : 24;
+    const top = 58, low = 58, side = W <= 760 ? 6 : 24;
     S = Math.min((W - side * 2) / DW, (H - top - low) / DH);
     G = Math.max(4 * dpr, Math.round(PITCH * S * dpr)) / dpr;      // whole pixels, or the rows would beat
     const snap = v => Math.round(v * dpr) / dpr; ox = snap((W - DW * S) / 2); oy = snap(top + (H - top - low - DH * S) / 2);
@@ -38,7 +38,7 @@
     hot.clear(); aside(); trace(); rest(1); place(); wake();
   }
   function aside() {                                               // dots step aside for the words
-    const words = [...document.querySelectorAll('.logo svg,nav span,.foot .adapt,.make p:not(.gone)')].map(e => { const g = document.createRange(); g.selectNodeContents(e); return (e.tagName === 'svg' ? e : g).getBoundingClientRect(); }).filter(k => k.width);
+    const words = [...document.querySelectorAll('.logo svg,nav span,.foot .adapt')].map(e => { const g = document.createRange(); g.selectNodeContents(e); return (e.tagName === 'svg' ? e : g).getBoundingClientRect(); }).filter(k => k.width);
     for (let i = 0; i < N; i++) hide[i] = words.some(k => X[i] > k.left - 8 && X[i] < k.right + 8 && Y[i] > k.top - 5 && Y[i] < k.bottom + 5) ? 1 : 0;
   }
   /* strokes onto the grid */
@@ -72,7 +72,7 @@
   function rest(grow) { bx.setTransform(dpr, 0, 0, dpr, 0, 0); bx.clearRect(0, 0, W, H); paint(bx, grow); }
   function wake() { if (!raf) raf = requestAnimationFrame(frame); }
   function frame(now) {
-    raf = 0; if (zoom) return dive(now);
+    raf = 0;
     let more = false;
     if (born) { const t = Math.min(1, (now - born) / 1000); rest(1 - Math.pow(1 - t, 3)); if (t < 1) more = true; else born = 0; }
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height); ctx.drawImage(base, 0, 0);
@@ -99,9 +99,6 @@
     lx = x; ly = y;
   }
 
-  const hint = $('.make p');
-  hint.textContent = touch ? 'Disegna col dito, tocca per entrare. La polaroid è tua: aprila.' : 'Trascina per disegnare, clicca per entrare. La polaroid è tua: aprila.';
-
   /* drag: grow a limb. Slow strokes are thick, quick ones thin, and both ends come to a point */
   let pen = null, line = null, drew = -1e4, met = false;
   function draw(e) {
@@ -112,13 +109,13 @@
   }
   link.addEventListener('dragstart', e => e.preventDefault());
   link.addEventListener('pointerdown', e => {
-    met = true; if (e.button || zoom || sign || !e.isPrimary) return;
+    met = true; if (e.button || leaving || sign || !e.isPrimary) return;
     pen = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t: e.timeStamp, w: .16, on: false }; try { link.setPointerCapture(e.pointerId); } catch (_) {}
   });
   link.addEventListener('pointermove', e => {
-    if (!e.isPrimary || zoom || sign) return; met = true;
+    if (!e.isPrimary || leaving || sign) return; met = true;
     if (!pen) return trail(e.clientX, e.clientY);
-    if (!pen.on) { if (Math.hypot(e.clientX - pen.x0, e.clientY - pen.y0) < 7) return; pen.on = true; line = []; strokes.push(line); hint.classList.add('gone'); change(aside); }
+    if (!pen.on) { if (Math.hypot(e.clientX - pen.x0, e.clientY - pen.y0) < 7) return; pen.on = true; line = []; strokes.push(line); }
     const all = e.getCoalescedEvents ? e.getCoalescedEvents() : []; change(() => { (all.length ? all : [e]).forEach(draw); shade(); }); wake();
   });
   const lift = () => {
@@ -141,7 +138,7 @@
     pola.style.transform = `translate(${at[0] - PW / 2}px,${at[1] - PH / 2}px) rotate(${TILT}deg) scale(${s})`;
   }
   const glide = () => { pola.classList.add('ease'); setTimeout(() => pola.classList.remove('ease'), 550); };
-  pola.addEventListener('pointerdown', e => { met = true; if (e.button || sign || zoom) return; grab = { x: e.clientX, y: e.clientY, cx: at[0], cy: at[1], on: false }; });
+  pola.addEventListener('pointerdown', e => { met = true; if (e.button || sign || leaving) return; grab = { x: e.clientX, y: e.clientY, cx: at[0], cy: at[1], on: false }; });
   pola.addEventListener('pointermove', e => {
     if (!grab) return; const dx = e.clientX - grab.x, dy = e.clientY - grab.y;
     if (!grab.on) { if (Math.hypot(dx, dy) < 6) return; grab.on = true; pola.classList.add('drag'); pola.setPointerCapture(e.pointerId); }
@@ -205,56 +202,37 @@
   $('.done').addEventListener('click', () => { close(); sig.focus({ preventScroll: true }); });
   addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
 
-  /* click: fly into the dot. It is a hole, and the works page is already behind it */
+  /* click: the works page is already loaded behind the home. The cuts themselves are in style.css */
+  let ready = null;
   function peek() {
-    if ($('.behind') || still) return;
-    const f = document.createElement('iframe'); f.className = 'behind'; f.src = link.getAttribute('href'); f.tabIndex = -1; f.setAttribute('aria-hidden', 'true'); body.prepend(f);
+    if (ready || still) return; const f = document.createElement('iframe');
+    ready = new Promise(ok => { f.onload = () => ok(true); }); f.className = 'behind'; f.src = link.getAttribute('href'); f.tabIndex = -1; f.setAttribute('aria-hidden', 'true'); body.prepend(f);
   }
-  function enter(x, y, href) {
-    if (zoom) return; peek(); let b = 0, bd = Infinity;
-    for (let i = 0; i < N; i++) if (R(i) > 0) { const d = Math.hypot(X[i] - x, Y[i] - y); if (d < bd) { bd = d; b = i; } }
-    const c = b; for (let i = 0; i < N; i++) if (R(i) > R(b) && Math.hypot(X[i] - X[c], Y[i] - Y[c]) < 1.6 * G) b = i;   // of the few under the pointer, the biggest
-    body.classList.add('in'); born = 0;
-    zoom = { i: b, t: performance.now(), max: Math.hypot(W, H) / 2 / R(b) * 1.15, href }; wake();
-  }
-  function dive(now) {
-    const t = Math.min(1, (now - zoom.t) / 1250), e = t < .5 ? 2 * t * t : 1 - (2 - 2 * t) ** 2 / 2, z = Math.exp(e * Math.log(zoom.max)), m = 1 - Math.pow(1 - Math.min(1, t * 1.35), 3), c = zoom.i;
-    const cx = X[c] + (W / 2 - X[c]) * m, cy = Y[c] + (H / 2 - Y[c]) * m, r0 = R(c) * z, l = [[], [], [], []];
-    for (let i = 0; i < N; i++) {
-      if (i === c || !size(i)) continue;
-      const x = cx + (X[i] - X[c]) * z, y = cy + (Y[i] - Y[c]) * z, r = R(i) * z;
-      if (r && x > -r && y > -r && x < W + r && y < H + r) l[hot.has(i) ? 3 : tone[i]].push(x, y, r);
-    }
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
-    const disc = (a, f) => { ctx.fillStyle = f; ctx.beginPath(); for (let j = 0; j < a.length; j += 3) { ctx.moveTo(a[j] + a[j + 2], a[j + 1]); ctx.arc(a[j], a[j + 1], a[j + 2], 0, TAU); } ctx.fill(); };
-    l.forEach((a, b) => disc(a, b === 3 ? '#fff' : css(INK[b])));
-    ctx.globalCompositeOperation = 'destination-out'; disc([cx, cy, r0], '#000'); ctx.globalCompositeOperation = 'source-over';
-    const tint = 1 - t / .6; if (tint > 0) { ctx.globalAlpha = tint; disc([cx, cy, r0], '#fff'); ctx.globalAlpha = 1; }
-    /* the polaroid is part of the drawing: it flies past too, thinning out as it nears */
-    const far = Math.max(0, 1 - (z - 1) / 5); pola.style.opacity = far; pola.style.visibility = far ? '' : 'hidden';
-    if (far) pola.style.transform = `translate(${cx + (at[0] - X[c]) * z - PW / 2}px,${cy + (at[1] - Y[c]) * z - PH / 2}px) rotate(${TILT}deg) scale(${at[2] * z})`;
-    if (t < 1) return wake(); location.href = zoom.href;
+  async function enter(href) {
+    if (leaving) return; leaving = true; peek(); const go = () => { location.href = href; };
+    if (!await Promise.race([ready, new Promise(no => setTimeout(no, 900))])) return go();       // slow connection: no show, just go
+    body.classList.add('in'); setTimeout(go, 720);
   }
   document.querySelectorAll('.field,.bar nav a:first-child').forEach(a => a.addEventListener('click', e => {
     if (e.button || e.metaKey || e.ctrlKey || e.shiftKey) return;
     if (a === link && performance.now() - drew < 400) return e.preventDefault();            // that was a stroke, not a click
     if (a === link && sign) { e.preventDefault(); return close(); }                          // a click outside puts the polaroid back
     if (still) { if (a !== link) location.href = link.href; return; }
-    e.preventDefault(); close(); const on = a === link && e.detail; enter(on ? e.clientX : W / 2, on ? e.clientY : H / 2, link.getAttribute('href'));
+    e.preventDefault(); close(); enter(link.getAttribute('href'));
   }));
 
   /* until someone moves, a slow invisible hand lights the dots */
   const t0 = performance.now() + 1100;
   if (!still) (function hand(now) {
-    if (met || zoom) { lx = null; return; }
+    if (met || leaving) { lx = null; return; }
     if (now > t0) { const t = (now - t0) / 1000; trail(W / 2 + DW * S * .4 * Math.sin(t * .9), oy + DH * S * (.5 + .36 * Math.sin(t * 1.45 + .6))); }
     requestAnimationFrame(hand);
   })(performance.now());
 
-  addEventListener('pageshow', e => { if (!e.persisted) return; zoom = null; hot.clear(); body.classList.remove('in'); pola.style.opacity = pola.style.visibility = ''; place(); rest(1); wake(); });
+  addEventListener('pageshow', e => { if (!e.persisted) return; leaving = false; hot.clear(); body.classList.remove('in'); place(); rest(1); wake(); });
   addEventListener('resize', layout);
   try { ['disegno-1', 'disegno-2', 'polaroid', 'foto', 'firma'].forEach(k => localStorage.removeItem(k)); } catch (e) {}    // left by earlier versions
   layout(); if (document.fonts) document.fonts.ready.then(layout);
   if (!still) { born = performance.now(); rest(0); wake(); }
-  addEventListener('load', () => setTimeout(peek, 1200));
+  addEventListener('load', () => setTimeout(peek, 500));
 })();
