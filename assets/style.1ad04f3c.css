@@ -67,7 +67,9 @@ ul,ol{list-style:none}
 .tile:focus-visible .cap{opacity:1}
 @media (hover:hover) and (pointer:fine){
   .tile:hover .cap{opacity:1}
-  .home:not(.sign):not(.disc) :is(.pola,.cd):hover{scale:1.07}
+  .home:not(.sign):not(.disc) .pola:hover{scale:1.07}
+  .home:not(.sign):not(.disc) .cd:hover{translate:calc(var(--x) + var(--d)*.24) var(--y);rotate:calc(var(--a) + 28deg)}
+  .home.shell:not(.disc) .cd:hover{translate:calc(var(--x) + var(--d)*.55) var(--y)}
   .bar nav a:hover span,.foot a:hover span{background-size:100% 1px}
   .say button:hover{color:var(--touch)}
   .text a:hover,.all:hover,.contact a:hover,.contact button:hover{color:var(--touch)}
@@ -163,15 +165,11 @@ main{display:block;padding-bottom:calc(var(--bar) + 8px)}
 .field{transition:opacity .3s ease}
 .sign .field{opacity:.22}
 .behind{position:fixed;inset:0;width:100%;height:100%;border:0;pointer-events:none;visibility:hidden}
-/* the CD: same size as the polaroid. Opened, it slides out from behind the Spotify player */
-.cd{position:fixed;left:0;top:0;z-index:42;width:112px;height:112px;border-radius:50%;cursor:grab;touch-action:none;translate:var(--x) var(--y);transition:scale .3s var(--out);-webkit-tap-highlight-color:transparent}
-.cd.drag{cursor:grabbing}
-.cd.ease{transition:translate .5s var(--out),transform .5s var(--out),scale .5s var(--out)}
-.cd i{position:absolute;inset:0;border-radius:50%;animation:spin 4s linear infinite paused;
-  -webkit-mask:radial-gradient(circle closest-side,transparent 13.2%,#000 14.4%);mask:radial-gradient(circle closest-side,transparent 13.2%,#000 14.4%);
-  background:radial-gradient(circle closest-side,#f4f6f8 0 18%,#aab0b8 19.2% 20.8%,rgba(236,240,244,.82) 22% 34%,#8f959e 35.2% 36.6%,#f7f9fa 37.8% 40%,transparent 41.2% 95.2%,rgba(255,255,255,.85) 96.4% 98%,#8d939c 99.2%),
-  conic-gradient(from 18deg,#c9ced5,#fbfcfd 26deg,#f8bcd9 44deg,#ffdc92 56deg,#bdf3b6 68deg,#9fe0ff 80deg,#cbbcff 93deg,#e6e9ed 112deg,#aab0b9 152deg,#dfe3e8 180deg,#fff 206deg,#f8bcd9 224deg,#ffdc92 236deg,#bdf3b6 248deg,#9fe0ff 260deg,#cbbcff 273deg,#e6e9ed 292deg,#a4aab4 334deg,#c9ced5)}
-.cd.play i{animation-play-state:running}
+/* the CD: a picture, tucked behind the left edge. It rolls out a little under the pointer; opened, it comes out from
+   behind the Spotify player. home.js sets --x --y (centre), --d (size) and --a (how far it has rolled) */
+.cd{position:fixed;left:0;top:0;z-index:42;width:var(--d);height:var(--d);margin:calc(var(--d)/-2) 0 0 calc(var(--d)/-2);border-radius:50%;translate:var(--x) var(--y);rotate:var(--a);touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:translate .55s var(--out),rotate .55s var(--out),width .5s var(--out),height .5s var(--out),margin .5s var(--out),opacity .3s ease}
+.cd img{width:100%;height:100%;background:none;animation:spin 6s linear infinite paused}
+.cd.play img{animation-play-state:running}
 @keyframes spin{to{rotate:1turn}}
 .deck{position:fixed;left:0;top:0;width:var(--q);z-index:60;opacity:0;pointer-events:none;transition:opacity .3s ease}
 .disc .deck{opacity:1;pointer-events:auto}
@@ -202,7 +200,7 @@ main{display:block;padding-bottom:calc(var(--bar) + 8px)}
 .home.in{pointer-events:none}
 .home.in .bar,.home.in .foot{opacity:0;transition:opacity .25s ease .28s}
 .home.in .pola{translate:var(--x) calc(var(--y) + 115vh);rotate:9deg;transition:translate .34s cubic-bezier(.55,0,.9,.45),rotate .34s ease-in}
-.home.in:not(.tune) .cd{translate:var(--x) calc(var(--y) + 115vh);transition:translate .34s cubic-bezier(.55,0,.9,.45) .04s}
+.home.in:not(.tune) .cd{translate:calc(var(--d)*-.6) var(--y);rotate:-60deg;transition:translate .3s cubic-bezier(.55,0,.9,.45),rotate .3s ease-in}
 .home.in .behind{visibility:visible;z-index:50;mix-blend-mode:difference;animation:fade .58s ease .28s both}
 .home.in .field{opacity:0;transition:opacity .5s ease .34s}
 @keyframes fade{from{opacity:0}}

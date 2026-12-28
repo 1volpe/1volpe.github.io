@@ -208,16 +208,17 @@
 
   /* the CD. Nothing is loaded from Spotify until it is opened. The play button is Spotify's own, because playback started
      from outside it gives previews even to people who are signed in */
-  const cd = $('.cd'), deck = $('.deck'), disc = loose(cd, 112, 112, 0, [1290, 890], () => !shown && !shell), list = cd.dataset.list;
+  const cd = $('.cd'), deck = $('.deck'), list = cd.dataset.list;
   let shown = false, played = false, shell = false, asked = false;
+  const lay = (x, y, d, a) => [['--x', x + 'px'], ['--y', y + 'px'], ['--d', d + 'px'], ['--a', a + 'deg']].forEach(([k, v]) => cd.style.setProperty(k, v));
   function spin() {
     if (shown) {
       const tall = W <= 760, q = Math.min(352, W * .84, H - 230), h = list ? q : q * .8, all = h + 100, up = list && tall ? q * .3 : 0, top = Math.max(up + 12, (H - all + up) / 2), left = (W - q) / 2 + (list && !tall ? q * .175 : 0);
       deck.style.setProperty('--q', q + 'px'); deck.style.transform = `translate(${left}px,${top}px)`; $('.sleeve').style.height = h + 'px';
       const f = $('.sleeve iframe'); if (f) f.style.height = f.style.width = q + 'px';
-      return list ? tall ? disc.put(W / 2, top + q * .17, `scale(${q * .94 / 112})`) : disc.put(left + q * .12, top + q / 2, `scale(${q * .94 / 112})`) : disc.put(W / 2, top + h / 2 - 8, `scale(${h * .94 / 112})`);
+      return list ? tall ? lay(W / 2, top + q * .17, q * .94, 200) : lay(left + q * .12, top + q / 2, q * .94, 120) : lay(W / 2, top + h / 2 - 8, h * .94, 120);
     }
-    shell ? disc.put(W - (W <= 760 ? 34 : 46), H - (W <= 760 ? 78 : 84), `scale(${W <= 760 ? .4 : .46})`) : disc.rest();
+    const small = W <= 760, d = shell ? small ? 76 : 120 : small ? 132 : Math.min(250, H * .27); lay(shell ? d * -.24 : small ? d * .06 : 0, shell ? H - (small ? 110 : 150) : small ? H * .78 : H / 2, d, 0);
   }
   function load() {
     if (asked || !list) return; asked = true; const slot = $('.sleeve div'), q = parseFloat(deck.style.getPropertyValue('--q'));
@@ -227,8 +228,8 @@
     });
     const s = document.createElement('script'); s.src = 'https://open.spotify.com/embed/iframe-api/v1'; s.async = true; s.onerror = plain; body.append(s);
   }
-  function show(on) { if (shown === on) return; shown = on; body.classList.toggle('disc', on); deck.inert = !on; disc.glide(); spin(); if (on) load(); }
-  cd.addEventListener('click', () => { if (!sign && !disc.moved()) show(!shown); });
+  function show(on) { if (shown === on) return; shown = on; body.classList.toggle('disc', on); deck.inert = !on; spin(); if (on) load(); }
+  cd.addEventListener('click', () => { if (!sign) show(!shown); });
   addEventListener('keydown', e => { if (e.key === 'Escape') show(false); });
   $('.tip').addEventListener('submit', e => {                      // a suggestion travels by mail; if no mail program answers, Instagram is offered
     e.preventDefault(); const mail = $('.foot a[href^=mailto]').href, lost = $('.lost'), song = e.target.q.value.trim(); if (!song) return; lost.textContent = '';
@@ -248,12 +249,12 @@
     if (leaving) return; leaving = true; peek(played ? href : ''); const go = () => { location.href = href; };
     if (!await Promise.race([ready, new Promise(no => setTimeout(no, played ? 4000 : 900))])) return go();       // slow connection: no show, just go
     let doc = null; try { doc = played && page.contentDocument; } catch (e) {}
-    body.classList.add('in'); if (doc) { shell = true; disc.glide(); spin(); }
+    body.classList.add('in'); if (doc) { shell = true; spin(); }
     setTimeout(doc ? () => { history.pushState({ in: 1 }, '', href); settle(true); inside(); } : go, still ? 0 : 880);
   }
   function settle(on) {                                            // swap between the home and the works opened inside it
     shell = on; leaving = false; body.classList.remove('in'); body.classList.toggle('shell', on); $('main').inert = on; page.tabIndex = on ? 0 : -1; on ? page.removeAttribute('aria-hidden') : page.setAttribute('aria-hidden', 'true');
-    if (!on) { document.title = title; hot.clear(); rest(1); wake(); } disc.glide(); spin();
+    if (!on) { document.title = title; hot.clear(); rest(1); wake(); } spin();
   }
   function inside() {                                              // each page opened there: keep address and title right, and handle its links home and out
     if (!shell || leaving) return; const w = page.contentWindow, d = w.document; if (d.hooked) return; d.hooked = true; page.title = document.title = d.title;
