@@ -1,7 +1,7 @@
 (function () {
   const $ = (s, r) => (r || document).querySelector(s), $$ = (s, r) => [...(r || document).querySelectorAll(s)];
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const PAL = ['green', 'pink', 'cyan', 'violet', 'yellow'].map(c => `var(--${c})`);
+  const PAL = ['red', 'yellow', 'blue', 'fluo'].map(c => `var(--${c})`);
   let last = -1;
   const colour = () => { let i; do i = Math.random() * PAL.length | 0; while (i === last); last = i; return PAL[i]; };
 
@@ -30,12 +30,14 @@
       const best = Math.min(wh, bl); if (inv > best + 24) el.dataset.ink = wh <= bl ? 'white' : 'black'; else delete el.dataset.ink;
     } catch (e) { delete el.dataset.ink; }
   };
-  const bars = $$('.bar .adapt'); let due = 0;
-  const words = $$('.say,.text p,.facts dt,.facts dd,.rows b,.rows a>span,.tile .cap,.all,.contact,blockquote');
+  const bars = $$('.bar .adapt,.foot .adapt'); let due = 0;
+  const words = $$('main .say,.text p,.facts dt,.facts dd,.rows b,.rows a>span,.head p,.lines dt,.lines dd,.mark,.tile .cap,.all,.contact,blockquote');
   const reink = () => { if (!due) due = setTimeout(() => {
     due = 0; const flat = innerWidth <= 760;
-    const near = words.filter(e => flat || !e.classList.contains('cap')).map(e => e.getBoundingClientRect()).filter(r => r.height && r.top < 50 && r.bottom > 0);
-    bars.forEach(b => { const r = b.getBoundingClientRect(); if (near.some(n => n.left < r.right + 10 && n.right > r.left - 10)) b.dataset.ink = 'page'; else ink(b); });
+    const near = words.filter(e => flat || !e.classList.contains('cap')).map(e => e.getBoundingClientRect()).filter(r => r.height && (r.top < 50 && r.bottom > 0 || r.bottom > innerHeight - 50 && r.top < innerHeight));
+    const hot = !flat && $('.tile:hover .cap'), h = hot && hot.getBoundingClientRect();
+    bars.forEach(b => { const r = b.getBoundingClientRect(); const hits = n => n.left < r.right + 10 && n.right > r.left - 10 && n.top < r.bottom && n.bottom > r.top;
+      b.classList.toggle('off', !!h && hits(h)); if (near.some(hits)) b.dataset.ink = 'page'; else ink(b); });
   }, 60); };
   ['scroll', 'resize', 'load', 'filtered'].forEach(n => addEventListener(n, reink, { passive: true, capture: true })); reink();
 
@@ -76,7 +78,7 @@
 
   /* tiles: moving across a cover leafs through the project */
   if (matchMedia('(hover:hover) and (pointer:fine)').matches) $$('.tile').forEach(t => {
-    const list = t.dataset.shots.split(' '), over = $('.scrub', t), dots = $$('.dots i', t); let cur = 0, cache = null; const tone = () => ink($('.cap', t));
+    const list = t.dataset.shots.split(' '), over = $('.scrub', t), dots = $$('.dots i', t); let cur = 0, cache = null; const tone = () => { ink($('.cap', t)); reink(); };
     const show = i => {
       if (i === cur) return; cur = i; dots.forEach((d, k) => d.classList.toggle('on', k === i));
       if (!i) { t.classList.remove('live'); tone(); return; }
@@ -86,7 +88,7 @@
     t.addEventListener('focus', tone);
     t.addEventListener('pointerenter', () => { tone(); t.style.setProperty('--touch', colour()); cache = cache || list.map((s, i) => { const m = new Image(); if (i) m.src = s; return m; }); });
     t.addEventListener('pointermove', e => { const r = t.getBoundingClientRect(); show(Math.max(0, Math.min(list.length - 1, (e.clientX - r.left) / r.width * list.length | 0))); });
-    t.addEventListener('pointerleave', () => show(0));
+    t.addEventListener('pointerleave', () => { show(0); reink(); });
   });
 
   /* the picked picture grows into the project, and back */
@@ -94,34 +96,22 @@
   $$('.tile,.next').forEach(a => a.addEventListener('click', () => { mark(a.classList.contains('live') ? $('.scrub', a) : $('img', a)); try { sessionStorage.setItem('from', a.dataset.slug); } catch (e) {} }));
   if ($('.tiles')) addEventListener('pagereveal', e => {
     if (!e.viewTransition) return; let s; try { s = sessionStorage.getItem('from'); } catch (_) {}
-    const t = s && $(`.tile[data-slug="${s}"] img`); mark(t); e.viewTransition.finished.finally(() => mark(null));
+    const t = s && $(`.tile[data-slug="${s}"] img`); mark(t); e.viewTransition.ready.catch(() => {}); e.viewTransition.finished.catch(() => {}).then(() => mark(null));
   });
 
-  /* index: the whole project at a glance */
+  /* index: one preview of the project you are on */
   const panel = $('.panel');
   if (panel) {
-    const data = JSON.parse($('#ix').textContent), rows = $$('.rows li'); let cur = -1;
-    const G = 3;
-    const fit = (it, W, H) => {                        // justified rows, largest size that fits the panel
-      const pack = target => { const out = []; let row = [], sum = 0; it.forEach(x => { row.push(x); sum += x.r; if ((W - G * (row.length - 1)) / sum <= target) { out.push([row, (W - G * (row.length - 1)) / sum]); row = []; sum = 0; } }); if (row.length) out.push([row, Math.min(target, (W - G * (row.length - 1)) / sum)]); return out; };
-      let best = null, area = 0;
-      for (let t = 60; t < H; t += 6) { const p = pack(t), h = p.reduce((a, r) => a + r[1] + G, -G); if (h > H) continue; const a = p.reduce((s, r) => s + r[1] * r[1] * r[0].reduce((q, x) => q + x.r, 0), 0); if (a > area) { area = a; best = p; } }
-      return best || pack(80);
-    };
-    const show = (i, force) => {
-      if (i === cur && !force) return; cur = i; const d = data[i];
+    const data = JSON.parse($('#ix').textContent), rows = $$('.rows li'), link = $('a', panel), pic = $('img', panel); let cur = -1, warm = false;
+    const show = i => {
+      if (i === cur || i < 0) return; cur = i; const d = data[i];
       rows.forEach((r, k) => { r.classList.toggle('is', k === i); });
-      rows[i].style.setProperty('--touch', colour()); panel.textContent = ''; let y = 0;
-      fit(d.items, panel.clientWidth, panel.clientHeight).forEach(([row, h]) => {
-        let x = 0; row.forEach(s => {
-          const a = document.createElement('a'), m = new Image(); a.href = d.href + '#' + s.n; a.tabIndex = -1; m.alt = '';
-          a.style.cssText = `left:${x}px;top:${y}px;width:${s.r * h}px;height:${h}px`; m.src = s.r * h > 480 && s.l ? s.l : s.s; a.append(m); panel.append(a); x += s.r * h + G;
-        }); y += h + G;
-      });
+      rows[i].style.setProperty('--touch', colour()); link.href = d.href; pic.width = d.w; pic.height = d.h; pic.src = d.src;
+      if (!warm) { warm = true; data.forEach(x => { new Image().src = x.src; }); }
     };
-    rows.forEach((r, i) => { r.addEventListener('pointerenter', () => show(i)); $('a', r).addEventListener('focus', () => show(i)); });
-    const first = () => { const i = rows.findIndex(r => !r.hidden); show(cur >= 0 && !rows[cur].hidden ? cur : i, true); };
-    const room = () => panel.style.setProperty('--ph', Math.max(360, innerHeight - (panel.parentNode.getBoundingClientRect().top + scrollY)) + 'px');
+    rows.forEach((r, i) => { r.addEventListener('pointerenter', () => panel.clientWidth && show(i)); $('a', r).addEventListener('focus', () => panel.clientWidth && show(i)); });
+    const first = () => show(cur >= 0 && !rows[cur].hidden ? cur : rows.findIndex(r => !r.hidden));
+    const room = () => panel.style.setProperty('--ph', Math.max(300, innerHeight - (panel.parentNode.getBoundingClientRect().top + scrollY) - 60) + 'px');
     room(); if (panel.clientWidth) first();
     document.addEventListener('filtered', () => room() || panel.clientWidth && first());
     let w; addEventListener('resize', () => { clearTimeout(w); w = setTimeout(() => room() || panel.clientWidth && first(), 120); });
@@ -157,8 +147,8 @@
   /* info: copy the address, logo in dots */
   const cp = $('.copy');
   if (cp) cp.addEventListener('click', async () => {
-    let ok = false; try { await navigator.clipboard.writeText('info@1volpe.it'); ok = true; } catch (e) {
-      const t = document.createElement('textarea'); t.value = 'info@1volpe.it'; document.body.append(t); t.select(); try { ok = document.execCommand('copy'); } catch (_) {} t.remove(); cp.focus(); }
+    let ok = false; try { await navigator.clipboard.writeText('volpemarco24@gmail.com'); ok = true; } catch (e) {
+      const t = document.createElement('textarea'); t.value = 'volpemarco24@gmail.com'; document.body.append(t); t.select(); try { ok = document.execCommand('copy'); } catch (_) {} t.remove(); cp.focus(); }
     cp.textContent = ok ? 'Copiato' : 'Copia non riuscita'; setTimeout(() => { cp.textContent = 'Copia'; }, 1800);
   });
   const mk = $('.mark canvas');

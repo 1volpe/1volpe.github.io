@@ -1,6 +1,6 @@
 // One engine for every dot drawing: equal white dots that take a random palette colour when touched.
 window.DotField = (function () {
-  const PAL = ['#3dff6e', '#fc69cf', '#3fe0d8', '#a45bff', '#ffe500'];
+  const PAL = ['#ff2a1f', '#ffe600', '#2f5bff', '#5bff1a'];
   const RGB = PAL.map(h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)));
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const HOLD = 900, FADE = 1400, TAU = Math.PI * 2;
@@ -80,15 +80,15 @@ window.DotField = (function () {
       let b = 0, bd = Infinity;
       for (let i = 0; i < N; i++) { const d = (X[i] - x) ** 2 + (Y[i] - y) ** 2; if (d < bd) { bd = d; b = i; } }
       if (C[b] < 0) C[b] = pick();
-      if (still) return done(PAL[C[b]]);
+      if (still) return done();
       zoom = { i: b, t: performance.now(), max: Math.hypot(W, H) / 2 / R * 1.15, done }; born = 0; wake();
     }
-    // Fly into the picked dot: constant-feeling zoom, the dot drifts to the centre and ends up filling the screen.
+    // Fly into the picked dot. The dot is a hole: the next page is already behind it and shows through as it grows.
     function dive(now) {
       const t = Math.min(1, (now - zoom.t) / 1250), e = t < .5 ? 2 * t * t : 1 - (2 - 2 * t) ** 2 / 2;
       const z = Math.exp(e * Math.log(zoom.max)), m = 1 - Math.pow(1 - Math.min(1, t * 1.35), 3), r = R * z, i0 = zoom.i;
       const px = X[i0] + (W / 2 - X[i0]) * m, py = Y[i0] + (H / 2 - Y[i0]) * m;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
       const groups = PAL.map(() => []), white = [];
       for (let i = 0; i < N; i++) {
         if (i === i0) continue;
@@ -97,9 +97,11 @@ window.DotField = (function () {
         (C[i] < 0 ? white : groups[C[i]]).push(x, y);
       }
       const put = (l, c) => { if (!l.length) return; ctx.fillStyle = c; ctx.beginPath(); for (let j = 0; j < l.length; j += 2) { ctx.moveTo(l[j] + r, l[j + 1]); ctx.arc(l[j], l[j + 1], r, 0, TAU); } ctx.fill(); };
-      put(white, '#fff'); groups.forEach((g, k) => put(g, PAL[k])); put([px, py], PAL[C[i0]]);
+      put(white, '#fff'); groups.forEach((g, k) => put(g, PAL[k]));
+      ctx.globalCompositeOperation = 'destination-out'; put([px, py], '#000'); ctx.globalCompositeOperation = 'source-over';
+      const tint = 1 - Math.min(1, t / .6); if (tint > 0) { ctx.globalAlpha = tint; put([px, py], PAL[C[i0]]); ctx.globalAlpha = 1; }
       if (t < 1) return wake();
-      zoom.done(PAL[C[i0]]);
+      zoom.done();
     }
     function reset() { zoom = null; hot.clear(); C.fill(-1); lx = null; rest(1); wake(); }
     function open() { if (!still) { born = performance.now(); rest(0); wake(); } }
