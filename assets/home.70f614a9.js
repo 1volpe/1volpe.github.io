@@ -131,11 +131,12 @@
   /* the polaroid: drag it around, click it to bring it closer, then change its picture and sign it. Nothing leaves the browser */
   const pola = $('.pola'), pic = $('.pic img'), sig = $('.sig'), pick = $('.pola input'), signing = $('.signing'), PW = 112, PH = 139, TILT = -5;
   let spot = [845, 640], at = [0, 0], grab = null, dropped = -1e4, sign = false;
+  const put = (x, y, t) => { pola.style.setProperty('--x', x - PW / 2 + 'px'); pola.style.setProperty('--y', y - PH / 2 + 'px'); pola.style.transform = t; };
   function place() {
     const s = W <= 760 ? .8 : Math.max(.85, Math.min(1.25, S / .58));
-    if (sign) { const k = Math.min(W * .9 / PW, H * .72 / PH, 4.4); pola.style.transform = `translate(${W / 2 - PW / 2}px,${H / 2 - PH / 2 - 16}px) scale(${k})`; signing.style.top = H / 2 - 16 + PH * k / 2 + 4 + 'px'; return; }
+    if (sign) { const k = Math.min(W * .9 / PW, H * .72 / PH, 4.4); put(W / 2, H / 2 - 16, `scale(${k})`); signing.style.top = H / 2 - 16 + PH * k / 2 + 4 + 'px'; return; }
     at = [Math.max(PW * s / 2, Math.min(W - PW * s / 2, ox + spot[0] * S)), Math.max(PH * s / 2, Math.min(H - PH * s / 2, oy + spot[1] * S)), s];
-    pola.style.transform = `translate(${at[0] - PW / 2}px,${at[1] - PH / 2}px) rotate(${TILT}deg) scale(${s})`;
+    put(at[0], at[1], `rotate(${TILT}deg) scale(${s})`);
   }
   const glide = () => { pola.classList.add('ease'); setTimeout(() => pola.classList.remove('ease'), 550); };
   pola.addEventListener('pointerdown', e => { met = true; if (e.button || sign || leaving) return; grab = { x: e.clientX, y: e.clientY, cx: at[0], cy: at[1], on: false }; });

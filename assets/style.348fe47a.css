@@ -67,7 +67,7 @@ ul,ol{list-style:none}
 .tile:focus-visible .cap{opacity:1}
 @media (hover:hover) and (pointer:fine){
   .tile:hover .cap{opacity:1}
-  .home:not(.sign) .pola:hover .pic img{scale:1.06}
+  .home:not(.sign) .pola:hover{scale:1.07}
   .bar nav a:hover span,.foot a:hover span{background-size:100% 1px}
   .say button:hover{color:var(--touch)}
   .text a:hover,.all:hover,.contact a:hover,.contact button:hover{color:var(--touch)}
@@ -145,9 +145,9 @@ main{display:block;padding-bottom:calc(var(--bar) + 8px)}
 .signing button{height:44px;font-weight:700;pointer-events:auto;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}
 .signing[hidden]{display:none}
 /* the polaroid: 112 wide, scaled up while someone signs */
-.pola{position:fixed;left:0;top:0;z-index:42;width:112px;padding:7px 7px 0;background:#fff;color:#000;cursor:grab;touch-action:none;transform-origin:50% 50%;user-select:none;-webkit-user-select:none}
+.pola{position:fixed;left:0;top:0;z-index:42;width:112px;padding:7px 7px 0;background:#fff;color:#000;cursor:grab;touch-action:none;translate:var(--x) var(--y);transition:scale .3s var(--out);user-select:none;-webkit-user-select:none}
 .pola.drag{cursor:grabbing}
-.pola.ease{transition:transform .5s var(--out)}
+.pola.ease{transition:translate .5s var(--out),transform .5s var(--out),scale .5s var(--out)}
 .pola button{display:block;width:98px;position:relative;cursor:inherit;touch-action:none}
 .pola .pic{height:98px;overflow:hidden}
 .pola .pic img{width:100%;height:100%;object-fit:cover;pointer-events:none}
@@ -156,7 +156,6 @@ main{display:block;padding-bottom:calc(var(--bar) + 8px)}
 /* the pen: its tip sits on the ink, home.js leans it into the movement */
 .nib{position:fixed;left:0;top:0;z-index:44;width:42px;height:147px;transform-origin:50% 97.96%;pointer-events:none;opacity:0;transition:opacity .15s ease;stroke:#000;stroke-width:1.2;stroke-linejoin:round}
 .nib.on{opacity:1}
-.pola:not(.drag) .pic img{transition:scale .3s var(--out)}
 .signing span:empty{display:none}
 .signing{position:fixed;left:0;right:0;z-index:43;display:flex;justify-content:center;align-items:center;gap:20px;font-weight:700;pointer-events:none}
 .sign .pola .pic{cursor:pointer}
@@ -168,7 +167,7 @@ main{display:block;padding-bottom:calc(var(--bar) + 8px)}
    until the drawing is gone. home.js leaves after the same 880ms */
 .home.in{pointer-events:none}
 .home.in .bar,.home.in .foot{opacity:0;transition:opacity .25s ease .28s}
-.home.in .pola{translate:0 115vh;rotate:9deg;transition:translate .34s cubic-bezier(.55,0,.9,.45),rotate .34s ease-in}
+.home.in .pola{translate:var(--x) calc(var(--y) + 115vh);rotate:9deg;transition:translate .34s cubic-bezier(.55,0,.9,.45),rotate .34s ease-in}
 .home.in .behind{visibility:visible;z-index:50;mix-blend-mode:difference;animation:fade .58s ease .28s both}
 .home.in .field{opacity:0;transition:opacity .5s ease .34s}
 @keyframes fade{from{opacity:0}}
