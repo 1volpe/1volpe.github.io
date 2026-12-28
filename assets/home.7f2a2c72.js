@@ -128,26 +128,28 @@
   };
   link.addEventListener('pointerup', lift); link.addEventListener('pointercancel', lift); link.addEventListener('pointerleave', () => { if (!pen) lx = null; });
 
-  /* the polaroid: drag it around, click it to bring it closer, then change its picture and sign it. Nothing leaves the browser */
+  /* the polaroid: drag it around, click it to bring it closer, then change its picture and sign it. Nothing leaves the browser unless the visitor adds it to the collection */
   const pola = $('.pola'), pic = $('.pic img'), sig = $('.sig'), pick = $('.pola input'), signing = $('.signing'), PW = 112, PH = 139;
   let sign = false;
   function loose(el, w, h, tilt, spot, free) {                     // something lying on the drawing that can be moved around
     let grab = null, dropped = -1e4; const o = { at: [0, 0] };
     o.put = (x, y, t) => { el.style.setProperty('--x', x - w / 2 + 'px'); el.style.setProperty('--y', y - h / 2 + 'px'); el.style.transform = t; };
-    o.rest = () => { const s = W <= 760 ? .8 : Math.max(.85, Math.min(1.25, S / .58)); o.at = [Math.max(w * s / 2, Math.min(W - w * s / 2, ox + spot[0] * S)), Math.max(h * s / 2, Math.min(H - h * s / 2, oy + spot[1] * S))]; o.put(o.at[0], o.at[1], `rotate(${tilt}deg) scale(${s})`); };
+    o.rest = () => {                                               // spot is a share of the window; near the edges it stays whole
+      const s = W <= 760 ? .95 : Math.max(1.25, Math.min(1.9, H * .205 / w)), a = w * s / 2 + 14, b = h * s / 2 + 14; o.at = [Math.max(a, Math.min(W - a, W * spot[0])), Math.max(b, Math.min(H - b, H * spot[1]))]; o.put(o.at[0], o.at[1], `rotate(${tilt}deg) scale(${s})`);
+    };
     o.glide = () => { el.classList.add('ease'); setTimeout(() => el.classList.remove('ease'), 550); };
     o.moved = () => performance.now() - dropped < 300;
     el.addEventListener('pointerdown', e => { met = true; if (e.button || leaving || !free()) return; grab = { x: e.clientX, y: e.clientY, cx: o.at[0], cy: o.at[1], on: false }; });
     el.addEventListener('pointermove', e => {
       if (!grab) return; const dx = e.clientX - grab.x, dy = e.clientY - grab.y;
       if (!grab.on) { if (Math.hypot(dx, dy) < 6) return; grab.on = true; el.classList.add('drag'); el.setPointerCapture(e.pointerId); }
-      spot = [(grab.cx + dx - ox) / S, (grab.cy + dy - oy) / S]; o.rest();
+      spot = [(grab.cx + dx) / W, (grab.cy + dy) / H]; o.rest();
     });
-    const drop = () => { if (grab && grab.on) { dropped = performance.now(); spot = [(o.at[0] - ox) / S, (o.at[1] - oy) / S]; el.classList.remove('drag'); } grab = null; };
+    const drop = () => { if (grab && grab.on) { dropped = performance.now(); spot = [o.at[0] / W, o.at[1] / H]; el.classList.remove('drag'); } grab = null; };
     el.addEventListener('pointerup', drop); el.addEventListener('pointercancel', drop); el.addEventListener('pointerleave', () => { if (grab && !grab.on) grab = null; });
     return o;
   }
-  const card = loose(pola, PW, PH, -5, [845, 640], () => !sign), glide = card.glide, moved = card.moved;
+  const card = loose(pola, PW, PH, 5, innerWidth <= 760 ? [.8, .78] : [.89, .4], () => !sign), glide = card.glide, moved = card.moved;
   function place() {
     if (sign) { const k = Math.min(W * .9 / PW, H * .72 / PH, 4.4); card.put(W / 2, H / 2 - 16, `scale(${k})`); signing.style.top = H / 2 - 16 + PH * k / 2 + 4 + 'px'; } else card.rest();
     spin();
@@ -156,9 +158,9 @@
   async function photo(file) {
     if (!file || !/^image\//.test(file.type)) return;
     const im = new Image(), url = URL.createObjectURL(file); im.src = url;
-    try { await im.decode(); } catch (e) { signing.firstElementChild.textContent = 'Questa immagine non si apre. Prova con un JPG o un PNG.'; return; } finally { URL.revokeObjectURL(url); }
+    try { await im.decode(); } catch (e) { say.textContent = 'Questa immagine non si apre. Prova con un JPG o un PNG.'; return; } finally { URL.revokeObjectURL(url); }
     const c = document.createElement('canvas'), n = 760, k = Math.max(n / im.naturalWidth, n / im.naturalHeight), w = im.naturalWidth * k, h = im.naturalHeight * k; c.width = c.height = n;
-    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, n, n); g.drawImage(im, (n - w) / 2, (n - h) / 2, w, h); pic.src = c.toDataURL('image/jpeg', .9);
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, n, n); g.drawImage(im, (n - w) / 2, (n - h) / 2, w, h); pic.src = c.toDataURL('image/jpeg', .9); mine();
   }
   pick.addEventListener('change', () => { photo(pick.files[0]); pick.value = ''; });
 
@@ -193,7 +195,7 @@
   sig.addEventListener('click', () => { if (!sign && !moved()) open(); });
   sig.addEventListener('pointerdown', e => {
     if (!sign || e.button || !e.isPrimary) return; sheet = paper.getBoundingClientRect(); sig.setPointerCapture(e.pointerId);
-    const p = spotOn(e), idle = !q; q = { p, m: p, to: p, t: e.timeStamp, w: .7, v: .03, vx: 0, end: 0 }; seg(p, p, .9); nib.classList.add('on'); if (idle) requestAnimationFrame(write);
+    const p = spotOn(e), idle = !q; q = { p, m: p, to: p, t: e.timeStamp, w: .7, v: .03, vx: 0, end: 0 }; seg(p, p, .9); signed = true; mine(); nib.classList.add('on'); if (idle) requestAnimationFrame(write);
   });
   sig.addEventListener('pointermove', e => {
     if (!sign || !e.isPrimary) return;
@@ -202,7 +204,27 @@
   });
   const raise = e => { if (q && !q.end) { q.end = performance.now(); q.to = [q.to[0] + q.vx * 40, q.to[1]]; if (e.pointerType === 'touch') nib.classList.remove('on'); } };
   sig.addEventListener('pointerup', raise); sig.addEventListener('pointercancel', raise); sig.addEventListener('pointerleave', () => { if (!q || q.end) nib.classList.remove('on'); });
-  $('.clean').addEventListener('click', () => { q = null; pc.clearRect(0, 0, paper.width, paper.height); });
+  $('.clean').addEventListener('click', () => { q = null; signed = false; pc.clearRect(0, 0, paper.width, paper.height); mine(); });
+
+  /* the collection: photo, signature and paper become one picture. Marco approves it before anyone sees it */
+  const hang = $('.hang'), say = signing.firstElementChild, first = pic.src, store = { project: pola.dataset.project, host: pola.dataset.host || 'https://firestore.googleapis.com' };
+  let sure = false, signed = false;
+  function mine() { say.textContent = ''; if (!hang) return; sure = false; hang.textContent = 'Aggiungi alla raccolta'; hang.hidden = !signed && pic.src === first; }
+  const image = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
+  async function flat() {
+    const [bg, gloss] = await Promise.all([image('img/carta.webp'), image('img/lucido.webp')]), c = document.createElement('canvas'), g = c.getContext('2d'); c.width = 560; c.height = 695; g.scale(5, 5);
+    g.drawImage(bg, 0, 0, PW, PH); g.drawImage(pic, 7, 7, 98, 98); g.drawImage(gloss, 7, 7, 98, 98); g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = .5; g.strokeRect(7.25, 7.25, 97.5, 97.5); g.drawImage(paper, 0, 105, PW, 34);
+    let out, k = .84; do { out = c.toDataURL('image/jpeg', k); k -= .1; } while (out.length > 190000 && k > .2); return out;
+  }
+  if (hang) hang.addEventListener('click', async () => {
+    if (!sure) { sure = true; say.textContent = 'Sarà visibile a tutti, dopo l’ok di Marco.'; hang.textContent = 'Conferma'; return; }
+    hang.hidden = true; say.textContent = 'La sto inviando.';
+    try {
+      const id = [...crypto.getRandomValues(new Uint8Array(20))].map(v => 'abcdefghijklmnopqrstuvwxyz234567'[v & 31]).join(''), db = `projects/${store.project}/databases/(default)/documents`;
+      const r = await fetch(`${store.host}/v1/${db}:commit`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ writes: [{ update: { name: `${db}/polaroid/${id}`, fields: { img: { stringValue: await flat() }, ok: { booleanValue: false } } }, updateTransforms: [{ fieldPath: 'at', setToServerValue: 'REQUEST_TIME' }], currentDocument: { exists: false } }] }) });
+      if (!r.ok) throw 0; say.textContent = 'Inviata. Entra nella raccolta appena Marco la approva.';
+    } catch (e) { mine(); say.textContent = 'Non è partita. Riprova.'; }
+  });
   $('.done').addEventListener('click', () => { close(); sig.focus({ preventScroll: true }); });
   addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
 
@@ -270,7 +292,7 @@
   addEventListener('popstate', () => {
     const home = location.pathname === here; if (!page || home === !shell) return; settle(!home); if (!home) inside();
   });
-  document.querySelectorAll('.field,.bar nav a').forEach(a => a.addEventListener('click', e => {
+  document.querySelectorAll('.field,.bar nav a,.pinsto').forEach(a => a.addEventListener('click', e => {
     if (e.button || e.metaKey || e.ctrlKey || e.shiftKey) return;
     if (a === link && performance.now() - drew < 400) return e.preventDefault();            // that was a stroke, not a click
     if (a === link && (sign || shown)) { e.preventDefault(); close(); return show(false); }  // a click outside puts things back
