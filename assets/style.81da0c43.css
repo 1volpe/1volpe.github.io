@@ -153,8 +153,8 @@ main{display:block;padding-bottom:calc(var(--bar) + 8px)}
 .pola .pic img{width:100%;height:100%;object-fit:cover;pointer-events:none}
 .pola .sig{height:34px}
 .pola .sig canvas{position:absolute;left:-7px;top:0;width:112px;height:34px}
-/* the pen: its tip sits on the ink, home.js leans it into the movement */
-.nib{position:fixed;left:0;top:0;z-index:44;width:42px;height:147px;transform-origin:50% 97.96%;pointer-events:none;opacity:0;transition:opacity .15s ease;stroke:#000;stroke-width:1.2;stroke-linejoin:round}
+/* the pen: a ring as wide as the line it is drawing, home.js sizes it */
+.nib{position:fixed;left:0;top:0;z-index:44;border:1.5px solid #fff;border-radius:50%;mix-blend-mode:difference;pointer-events:none;opacity:0;transition:opacity .15s ease}
 .nib.on{opacity:1}
 .signing span:empty{display:none}
 .signing{position:fixed;left:0;right:0;z-index:43;display:flex;justify-content:center;align-items:center;gap:20px;font-weight:700;pointer-events:none}

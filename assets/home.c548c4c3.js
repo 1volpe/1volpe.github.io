@@ -165,11 +165,10 @@
 
   /* the pen follows the hand with a little weight. Moving fast it lifts to a hair, slowing down it presses and widens, and it leaves the paper with a flick */
   const paper = sig.querySelector('canvas'), pc = paper.getContext('2d'), nib = $('.nib'), K = paper.width / PW, THIN = .4, FULL = 3.3;
-  let q = null, lean = 28, sheet = null; pc.lineCap = 'round'; pc.strokeStyle = pc.fillStyle = '#000';
+  let q = null, ring = 18, sheet = null; pc.lineCap = 'round'; pc.strokeStyle = pc.fillStyle = '#000';
   const spotOn = e => [(e.clientX - sheet.left) / sheet.width * PW, (e.clientY - sheet.top) / sheet.height * 34];
-  function hold(x, y, vx, down) {                                  // the pen itself, tip on the ink
-    lean += (28 + Math.max(-26, Math.min(26, vx * 90)) - lean) * .16; const up = down ? 0 : 7;
-    nib.style.transform = `translate(${x - 21 + up * .5}px,${y - 144 - up}px) rotate(${lean}deg)`;
+  function hold(x, y, w) {                                         // the ring around the tip, as wide as the line
+    ring += (w * sheet.width / PW + 7 - ring) * .35; nib.style.width = nib.style.height = ring + 'px'; nib.style.transform = `translate(${x - ring / 2}px,${y - ring / 2}px)`;
   }
   const seg = (a, b, w) => { pc.lineWidth = w * K; pc.beginPath(); pc.moveTo(a[0] * K, a[1] * K); pc.lineTo(b[0] * K, b[1] * K); pc.stroke(); };
   function step(to, t) {                                           // one step of the pen towards the hand
@@ -183,7 +182,7 @@
   }
   function write(now) {
     if (!q) return; if (now - q.t > 9) step(q.to, now);
-    hold(sheet.left + q.p[0] / PW * sheet.width, sheet.top + q.p[1] / 34 * sheet.height, q.vx, !q.end);
+    hold(sheet.left + q.p[0] / PW * sheet.width, sheet.top + q.p[1] / 34 * sheet.height, q.w);
     if (q.end && now - q.end > 90) q = null; else requestAnimationFrame(write);
   }
   const over = e => e.pointerType !== 'touch' || !!q;
@@ -194,7 +193,7 @@
   });
   sig.addEventListener('pointermove', e => {
     if (!sign || !e.isPrimary) return;
-    if (!q || q.end) { nib.classList.toggle('on', over(e)); hold(e.clientX, e.clientY, e.movementX / 60, false); return; }
+    if (!q || q.end) { sheet = paper.getBoundingClientRect(); nib.classList.toggle('on', over(e)); hold(e.clientX, e.clientY, FULL * .7); return; }
     const l = e.getCoalescedEvents ? e.getCoalescedEvents() : []; (l.length ? l : [e]).forEach(o => { q.to = spotOn(o); step(q.to, o.timeStamp); });
   });
   const raise = e => { if (q && !q.end) { q.end = performance.now(); q.to = [q.to[0] + q.vx * 40, q.to[1]]; if (e.pointerType === 'touch') nib.classList.remove('on'); } };
