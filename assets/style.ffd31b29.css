@@ -164,29 +164,14 @@ main{display:block;padding-bottom:calc(var(--bar) + 8px)}
 .field{transition:opacity .3s ease}
 .sign .field{opacity:.22}
 .behind{position:fixed;inset:0;width:100%;height:100%;border:0;pointer-events:none;visibility:hidden}
-/* going in: the works page lands on the drawing as a difference, a column at a time, then the drawing is cut away from
-   under it. Hard cuts on the same three columns as the menu; the whole screen never flashes more than once */
+/* going in: the polaroid drops out of the picture first, then the works page fades in over the drawing, as a difference
+   until the drawing is gone. home.js leaves after the same 880ms */
 .home.in{pointer-events:none}
-.home.in .bar,.home.in .foot{visibility:hidden}
-.home.in .behind{visibility:visible;z-index:50;mix-blend-mode:difference;animation:land .72s step-end both}
-.home.in .field,.home.in .pola{animation:strip .72s step-end both}
-.home.in .pola{animation-name:drop}
-@keyframes land{
-  0%{clip-path:polygon(33.333% 0,66.666% 0,66.666% 46%,33.333% 46%)}
-  9%{clip-path:polygon(33.333% 0,66.666% 0,66.666% 100%,33.333% 100%)}
-  18%{clip-path:polygon(0 38%,33.333% 38%,33.333% 0,66.666% 0,66.666% 100%,0 100%);transform:translateX(-10px)}
-  28%{clip-path:polygon(0 38%,33.333% 38%,33.333% 0,100% 0,100% 72%,66.666% 72%,66.666% 100%,0 100%);transform:none}
-  38%{clip-path:inset(0);transform:translateY(8px)}
-  46%,100%{clip-path:inset(0);transform:none}
-}
-@keyframes strip{
-  0%{clip-path:inset(0)}
-  56%{clip-path:polygon(0 0,66.666% 0,66.666% 100%,0 100%)}
-  65%{clip-path:polygon(0 0,33.333% 0,33.333% 54%,66.666% 54%,66.666% 100%,0 100%)}
-  74%{clip-path:polygon(0 0,33.333% 0,33.333% 62%,0 62%)}
-  84%,100%{clip-path:inset(0 100% 0 0)}
-}
-@keyframes drop{0%{opacity:1}65%,100%{opacity:0}}
+.home.in .bar,.home.in .foot{opacity:0;transition:opacity .25s ease .28s}
+.home.in .pola{translate:0 115vh;rotate:9deg;transition:translate .34s cubic-bezier(.55,0,.9,.45),rotate .34s ease-in}
+.home.in .behind{visibility:visible;z-index:50;mix-blend-mode:difference;animation:fade .58s ease .28s both}
+.home.in .field{opacity:0;transition:opacity .5s ease .34s}
+@keyframes fade{from{opacity:0}}
 
 /* moving between pages: the picture you pick becomes the first picture of the project */
 @view-transition{navigation:auto}

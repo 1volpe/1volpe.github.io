@@ -1,6 +1,6 @@
 // Home. The drawing is a field of dot sizes (dots.json) read on one even grid, so every dot is the same distance from the
 // next. Moving over it lights the dots white. Dragging adds a limb on that same grid: blue at the edge, red further in,
-// yellow at the core. A plain click goes in: the works page cuts through the drawing. The polaroid opens to take the visitor's picture and signature.
+// yellow at the core. A plain click goes in: the polaroid drops away and the works page fades in. The polaroid opens to take the visitor's picture and signature.
 (function () {
   const $ = s => document.querySelector(s), link = $('.field'), cv = link.querySelector('canvas'), ctx = cv.getContext('2d');
   const base = document.createElement('canvas'), bx = base.getContext('2d'), body = document.body;
@@ -202,7 +202,7 @@
   $('.done').addEventListener('click', () => { close(); sig.focus({ preventScroll: true }); });
   addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
 
-  /* click: the works page is already loaded behind the home. The cuts themselves are in style.css */
+  /* click: the works page is already loaded behind the home. The fade itself is in style.css */
   let ready = null;
   function peek() {
     if (ready || still) return; const f = document.createElement('iframe');
@@ -211,7 +211,7 @@
   async function enter(href) {
     if (leaving) return; leaving = true; peek(); const go = () => { location.href = href; };
     if (!await Promise.race([ready, new Promise(no => setTimeout(no, 900))])) return go();       // slow connection: no show, just go
-    body.classList.add('in'); setTimeout(go, 720);
+    body.classList.add('in'); setTimeout(go, 880);
   }
   document.querySelectorAll('.field,.bar nav a:first-child').forEach(a => a.addEventListener('click', e => {
     if (e.button || e.metaKey || e.ctrlKey || e.shiftKey) return;
