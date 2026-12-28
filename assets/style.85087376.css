@@ -9,12 +9,12 @@
   --red:#ff2a1f;--yellow:#ffe600;--blue:#2f5bff;--fluo:#5bff1a;
   --touch:var(--yellow);
   --pad:clamp(12px,1.7vw,24px);--gap:3px;--bar:52px;
-  --big:clamp(30px,4.3vw,76px);
+  --big:clamp(26px,3.7vw,64px);
   --out:cubic-bezier(.23,1,.32,1);--move:cubic-bezier(.77,0,.175,1);
   color-scheme:dark}
 *{box-sizing:border-box;margin:0;padding:0}
 html{background:#000;-webkit-text-size-adjust:100%;scrollbar-color:#555 #000}
-body{background:#000;color:#fff;font:400 13px/1.45 "Inter Tight","Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased;min-height:100svh}
+body{background:#000;color:#fff;font:400 12px/1.45 "Inter Tight","Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased;min-height:100svh}
 img,video{display:block;width:100%;height:auto;background:#0d0d0d}
 a{color:inherit;text-decoration:none}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
@@ -28,8 +28,8 @@ ul,ol{list-style:none}
 /* top bar: no background, the letters invert whatever is under them */
 .bar .logo,.bar nav a{position:fixed;top:0;z-index:40;height:var(--bar);align-items:center;color:#fff;font-weight:700}
 /* each word is placed on its own, so each can pick its own ink */
-.bar,.foot{--ng:clamp(14px,1.8vw,28px)}.bar .logo{left:var(--pad)}
-.bar nav a:nth-child(1){right:calc(var(--pad) + 55.7px + 2*var(--ng))}.bar nav a:nth-child(2){right:calc(var(--pad) + 22.9px + var(--ng))}.bar nav a:nth-child(3){right:var(--pad)}
+.bar .logo{left:var(--pad)}
+.bar nav a:nth-child(1){left:33.333%}.bar nav a:nth-child(2){left:66.666%}.bar nav a:nth-child(3){right:var(--pad)}
 /* where inverting would give grey on grey, app.js switches to plain white or black */
 .adapt{mix-blend-mode:difference}
 .adapt[data-ink]{mix-blend-mode:normal}
@@ -37,7 +37,7 @@ ul,ol{list-style:none}
 /* over running text, on the black page, the words simply cover it */
 .adapt[data-ink=page]{background:#000;box-shadow:-10px 0 #000,10px 0 #000}
 .bar a{display:flex}
-.bar .logo svg{width:44px;height:auto;display:block}
+.bar .logo svg{width:40px;height:auto;display:block}
 .bar svg path{fill:currentColor}
 .bar nav a span,.foot a span{background:linear-gradient(currentColor,currentColor) 0 100%/0 1px no-repeat;padding-bottom:2px;transition:background-size .25s var(--out)}
 .bar nav a[aria-current] span{background-size:100% 1px}
@@ -62,11 +62,13 @@ ul,ol{list-style:none}
 .tile .scrub{opacity:0}
 .tile.live .scrub{opacity:1}
 .tile .cap{position:absolute;left:12px;right:12px;bottom:10px;color:#fff;opacity:0;transition:opacity .18s ease}
-.tile .cap b{display:block;font-size:clamp(18px,1.9vw,32px);line-height:1.05;letter-spacing:-.02em}
+.tile .cap b{display:block;font-size:clamp(16px,1.6vw,27px);line-height:1.05;letter-spacing:-.02em}
 .tile:focus-visible{outline-offset:-3px}
 .tile:focus-visible .cap{opacity:1}
 @media (hover:hover) and (pointer:fine){
   .tile:hover .cap{opacity:1}
+  .pola .pic:hover span,.pola .sig:hover span{opacity:1}
+  .tags a:hover{color:var(--touch)}
   .bar nav a:hover span,.foot a:hover span{background-size:100% 1px}
   .say button:hover{color:var(--touch)}
   .text a:hover,.all:hover,.contact a:hover,.contact button:hover{color:var(--touch)}
@@ -77,7 +79,7 @@ ul,ol{list-style:none}
 .rows a{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) 3em;gap:12px;align-items:center;min-height:40px;border-top:1px solid var(--rule)}
 .rows li:last-child a{border-bottom:1px solid var(--rule)}
 .rows li[hidden]{display:none}
-.rows b{font-size:14px}
+.rows b{font-size:13px}
 .rows span{color:var(--grey)}
 .rows span:last-of-type{text-align:right;font-variant-numeric:tabular-nums}
 .rows .is b{color:var(--touch)}
@@ -96,9 +98,9 @@ ul,ol{list-style:none}
 .about{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:28px clamp(20px,3vw,48px);padding:10px var(--pad) clamp(48px,6vw,96px)}
 .facts{display:grid;grid-template-columns:auto 1fr;gap:3px 18px;align-content:start}
 .facts dt{color:var(--grey)}
-.text{max-width:66ch;font-size:14px;text-wrap:pretty}
+.text{max-width:66ch;font-size:13px;text-wrap:pretty}
 .text p+p{margin-top:.9em}
-.text .note{color:var(--grey);font-size:13px}
+.text .note{color:var(--grey);font-size:12px}
 .next{position:relative;display:block;margin-top:clamp(56px,8vw,130px)}
 .next img{height:clamp(200px,38vw,62svh);object-fit:cover}
 .next .over{margin-bottom:0}
@@ -121,17 +123,17 @@ ul,ol{list-style:none}
 .lines{padding:0 var(--pad)}
 .lines>div{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:0 clamp(20px,3vw,48px);border-top:1px solid var(--rule);padding:14px 0 18px;align-items:baseline}
 .lines dt{color:var(--grey)}
-.lines dd{font-size:14px;max-width:60ch}
-.lines .contact{font-weight:700;font-size:clamp(20px,2.6vw,44px);line-height:1.2;letter-spacing:-.02em;max-width:none}
+.lines dd{font-size:13px;max-width:60ch}
+.lines .contact{font-weight:700;font-size:clamp(18px,2.2vw,36px);line-height:1.2;letter-spacing:-.02em;max-width:none}
 .contact a{display:inline-block;padding:2px 0}
-.contact button{font-size:13px;letter-spacing:0;min-height:44px;padding:0 10px;text-decoration:underline;text-underline-offset:3px;vertical-align:middle}
+.contact button{font-size:12px;letter-spacing:0;min-height:44px;padding:0 10px;text-decoration:underline;text-underline-offset:3px;vertical-align:middle}
 .lines blockquote{color:#fff}
 .mark{padding:clamp(40px,6vw,96px) var(--pad) 0}
 .mark canvas{display:block;width:100%;touch-action:pan-y}
 
 .foot .adapt{position:fixed;bottom:0;z-index:40;height:var(--bar);display:flex;align-items:center;color:#fff;font-weight:700}
-.foot .name{left:var(--pad)}
-.foot a:nth-child(2){right:calc(var(--pad) + 113.3px + 2*var(--ng))}.foot a:nth-child(3){right:calc(var(--pad) + 52.6px + var(--ng))}.foot a:nth-child(4){right:var(--pad)}
+.foot .name{left:var(--pad)}.foot .name span{padding-bottom:2px}
+.foot a:nth-child(2){left:33.333%}.foot a:nth-child(3){left:66.666%}.foot a:nth-child(4){right:var(--pad)}
 .foot .short{display:none}
 main{display:block;padding-bottom:calc(var(--bar) + 8px)}
 .home main{padding:0}
@@ -139,13 +141,50 @@ main{display:block;padding-bottom:calc(var(--bar) + 8px)}
 
 /* home */
 .home{overflow:hidden;height:100svh}
-.field{position:fixed;inset:0;display:block;z-index:1;cursor:pointer;touch-action:none;-webkit-tap-highlight-color:transparent}
+.field{position:fixed;inset:0;display:block;z-index:1;cursor:crosshair;touch-action:none;-webkit-tap-highlight-color:transparent}
 .field canvas{position:absolute;inset:0;width:100%;height:100%}
-.lens .field{cursor:none}
+.make{position:fixed;left:0;right:0;bottom:calc(var(--bar) - 10px);z-index:41;height:36px;display:flex;justify-content:center;align-items:center;gap:clamp(14px,1.8vw,28px);font-weight:700;pointer-events:none}
+.make button,.signing button{height:44px;font-weight:700;pointer-events:auto;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}
+.make [hidden],.signing[hidden]{display:none}
+.make p{text-align:center;text-wrap:balance}
+.who,.tags{position:fixed;z-index:41;bottom:calc(var(--bar) + 26px);font-size:clamp(13px,1.2vw,19px);line-height:1.22;letter-spacing:-.01em}
+.who{left:var(--pad);pointer-events:none}
+.who b,.who span{display:block;width:max-content}
+.who span:nth-of-type(1){margin-left:1.6em}.who span:nth-of-type(2){margin-left:3.2em}
+.tags{right:var(--pad);padding:.75em 1.1em .8em;border:1.5px dotted #fff;rotate:-2.5deg}
+.tags a{display:inline-block;padding:3px 0;transition:color .15s ease}
+.tags a:nth-of-type(3){margin-left:1em}
+/* the polaroid: 112 wide, scaled up while someone signs */
+.pola{position:fixed;left:0;top:0;z-index:42;width:112px;padding:7px 7px 0;background:#fff;color:#000;cursor:grab;touch-action:none;transform-origin:50% 50%;user-select:none;-webkit-user-select:none}
+.pola.drag{cursor:grabbing}
+.pola.ease{transition:transform .5s var(--out)}
+.pola button{display:block;width:98px;position:relative;cursor:inherit;touch-action:none}
+.pola .pic{height:98px;overflow:hidden}
+.pola .pic img{width:100%;height:100%;object-fit:cover;pointer-events:none}
+.pola .sig{height:34px;padding:4px 0}
+.pola .sig::after{content:"";position:absolute;inset:0 -7px -8px}
+.pola svg{display:block;width:98px;height:26px;overflow:visible}
+.pola .yours{fill:none;stroke:#000;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.pola button span{position:absolute;inset:0;display:grid;place-items:center;font-size:11px;font-weight:700;opacity:0;transition:opacity .15s ease}
+.pola .pic span{background:#000;color:#fff}
+.pola .sig span{background:#fff}
+.pola button:focus-visible span{opacity:1}
+.signing{position:fixed;left:0;right:0;z-index:43;display:flex;justify-content:center;align-items:center;gap:20px;font-weight:700;pointer-events:none}
+.sign .pola .pic{pointer-events:none}
+.sign .pola .sig{cursor:crosshair}
+.sign .pola .sig span{display:none}
+.field{transition:opacity .3s ease}
+.sign .field{opacity:.22}
+.sign .field,.sign .tags{pointer-events:none}
+.sign .make,.sign .who,.sign .tags{visibility:hidden}
+.home .make,.home .who,.home .tags{transition:opacity .25s ease}
+.home.in .make,.home.in .who,.home.in .tags{opacity:0}
 .home .bar a,.home .foot .adapt{transition:opacity .25s ease}
 .home.in .bar a,.home.in .foot .adapt{opacity:0}
-.behind{position:fixed;inset:0;width:100%;height:100%;border:0;pointer-events:none}
+.behind{position:fixed;inset:0;width:100%;height:100%;border:0;pointer-events:none;visibility:hidden}
+.home.in .behind{visibility:visible}
 .home.in .field{z-index:50}
+.home.in .pola{z-index:51;pointer-events:none}
 
 /* moving between pages: the picture you pick becomes the first picture of the project */
 @view-transition{navigation:auto}
@@ -165,7 +204,7 @@ main{display:block;padding-bottom:calc(var(--bar) + 8px)}
   .tile img:first-child{position:static;height:auto;aspect-ratio:4/3}
   .tile .scrub{display:none}
   .tile .cap{position:static;opacity:1;mix-blend-mode:normal;color:#fff!important;padding:7px var(--pad) 0;display:flex;justify-content:space-between;gap:12px}
-  .tile .cap b{font-size:14px;letter-spacing:0}
+  .tile .cap b{font-size:13px;letter-spacing:0}
   .tile .cap span{color:var(--grey);text-align:right}
   .row:not(.tall){flex-direction:column}
   .row:not(.tall) .shot{flex:none}
@@ -173,6 +212,8 @@ main{display:block;padding-bottom:calc(var(--bar) + 8px)}
   .lines>div{grid-template-columns:minmax(0,1fr);gap:4px}
   .rows a{grid-template-columns:84px minmax(0,1fr) auto}
   .rows a span:first-of-type{display:none}
+  .who,.tags{bottom:calc(var(--bar) + 44px)}
+  .who span:nth-of-type(1){margin-left:.8em}.who span:nth-of-type(2){margin-left:1.6em}
   .over{max-width:none}
   /* on a phone the words sit too close together to cover the text one by one */
   .bar:has([data-ink=page])::before,.foot:has([data-ink=page])::before{content:"";position:fixed;inset:0 0 auto;height:var(--bar);background:#000;z-index:39}
