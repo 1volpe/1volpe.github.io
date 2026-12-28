@@ -25,7 +25,7 @@
   function layout() {
     W = innerWidth; H = innerHeight; dpr = Math.min(devicePixelRatio || 1, 2);
     cv.width = base.width = Math.round(W * dpr); cv.height = base.height = Math.round(H * dpr);
-    const top = 58, low = 58, side = W <= 760 ? 6 : 24;
+    const top = W <= 760 ? 58 : 20, low = top, side = W <= 760 ? -12 : 24;
     S = Math.min((W - side * 2) / DW, (H - top - low) / DH);
     G = Math.max(4 * dpr, Math.round(PITCH * S * dpr)) / dpr;      // whole pixels, or the rows would beat
     const snap = v => Math.round(v * dpr) / dpr; ox = snap((W - DW * S) / 2); oy = snap(top + (H - top - low - DH * S) / 2);

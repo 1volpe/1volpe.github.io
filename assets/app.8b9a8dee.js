@@ -31,15 +31,24 @@
     } catch (e) { delete el.dataset.ink; }
   };
   const bars = $$('.bar .adapt,.foot .adapt'); let due = 0;
-  const words = $$('main .say,.text p,.facts dt,.facts dd,.rows b,.rows a>span,.head p,.lines dt,.lines dd,.mark,.tile .cap,.all,.contact,blockquote');
+  const words = $$('main .say,.text p,.facts dt,.facts dd,.rows b,.rows a>span,.head p,.lines dt,.lines dd,.mark,.tile .cap,.all,.contact,blockquote,.pinnote,.pinend,.enter');
+  /* running text dissolves just before it reaches the fixed words, top and bottom, so the two never cross */
+  let soft = 0; const EDGE = 40, FADE = 16;
+  const melt = () => { if (!soft) soft = requestAnimationFrame(() => {
+    soft = 0; const H = innerHeight, all = words.map(e => [e, e.getBoundingClientRect()]);
+    all.forEach(([e, r]) => {
+      const near = r.height && !(e.matches('.cap') && innerWidth > 760) && (r.top < EDGE + FADE && r.bottom > 0 || r.bottom > H - EDGE - FADE && r.top < H);
+      const m = near ? `linear-gradient(transparent ${EDGE - r.top}px,#000 ${EDGE + FADE - r.top}px,#000 ${H - EDGE - FADE - r.top}px,transparent ${H - EDGE - r.top}px)` : '';
+      if (e.melt !== m) { e.melt = m; e.style.webkitMaskImage = e.style.maskImage = m; }
+    });
+  }); };
   const reink = () => { if (!due) due = setTimeout(() => {
     due = 0; const flat = innerWidth <= 760;
-    const near = words.filter(e => flat || !e.classList.contains('cap')).map(e => e.getBoundingClientRect()).filter(r => r.height && (r.top < 50 && r.bottom > 0 || r.bottom > innerHeight - 50 && r.top < innerHeight));
     const hot = !flat && $('.tile:hover .cap'), h = hot && hot.getBoundingClientRect();
     bars.forEach(b => { const r = b.getBoundingClientRect(); const hits = n => n.left < r.right + 10 && n.right > r.left - 10 && n.top < r.bottom && n.bottom > r.top;
-      b.classList.toggle('off', !!h && hits(h)); if (near.some(hits)) b.dataset.ink = 'page'; else ink(b); });
+      b.classList.toggle('off', !!h && hits(h)); ink(b); });
   }, 60); };
-  ['scroll', 'resize', 'load', 'filtered'].forEach(n => addEventListener(n, reink, { passive: true, capture: true })); reink();
+  ['scroll', 'resize', 'load', 'filtered'].forEach(n => { addEventListener(n, reink, { passive: true, capture: true }); addEventListener(n, melt, { passive: true, capture: true }); }); reink(); melt();
 
   /* filters: words of the sentence */
   const say = $('.say[data-filter]');

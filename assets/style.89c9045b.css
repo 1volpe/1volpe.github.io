@@ -34,8 +34,6 @@ ul,ol{list-style:none}
 .adapt{mix-blend-mode:difference}
 .adapt[data-ink]{mix-blend-mode:normal}
 .adapt[data-ink=black]{color:#000!important}
-/* over running text, on the black page, the words simply cover it */
-.adapt[data-ink=page]{background:#000;box-shadow:-10px 0 #000,10px 0 #000}
 .bar a{display:flex}
 .bar .logo svg{width:40px;height:auto;display:block}
 .bar svg path{fill:currentColor}
@@ -43,7 +41,7 @@ ul,ol{list-style:none}
 .bar nav a[aria-current] span{background-size:100% 1px}
 
 /* the one big sentence */
-.say{font-weight:700;font-size:var(--big);line-height:1.02;letter-spacing:-.028em;text-wrap:balance}
+.say{padding-bottom:.18em;margin-bottom:-.18em;font-weight:700;font-size:var(--big);line-height:1.02;letter-spacing:-.028em;text-wrap:balance}
 .say .w{white-space:nowrap}
 .head{padding:calc(var(--bar) + clamp(20px,4vw,64px)) var(--pad) clamp(24px,3.4vw,52px)}
 .head .say{max-width:21em}
@@ -216,6 +214,8 @@ main{display:block;padding-bottom:calc(var(--bar) + 8px)}
 .pins img{background:none}
 .pins li div{display:flex;gap:16px;font-weight:700}.pins li button{height:44px;text-decoration:underline;text-underline-offset:4px}
 .pins li.on img{opacity:.45}
+.key{position:absolute;right:calc(var(--pad) - 13px);bottom:calc(clamp(24px,3.4vw,52px) - 6px);display:grid;place-items:center;width:44px;height:44px}.key svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6}
+.head:has(.key){position:relative;padding-right:calc(var(--pad) + 44px)}
 .pinnote,.pinend{padding:0 var(--pad) 20px}.pinnote a,.pinend a{text-decoration:underline;text-underline-offset:3px}
 .enter{display:flex;flex-wrap:wrap;gap:16px;padding:0 var(--pad) 24px}.enter[hidden]{display:none}
 .enter input{height:44px;width:240px;background:none;border:0;border-bottom:1px solid #fff;border-radius:0;color:#fff;font:inherit}
@@ -249,9 +249,6 @@ main{display:block;padding-bottom:calc(var(--bar) + 8px)}
   .rows a span:first-of-type{display:none}
   .signing{flex-wrap:wrap;gap:0 20px}.signing span{flex:0 0 100%;text-align:center;padding-top:6px}
   .over{max-width:none}
-  /* on a phone the words sit too close together to cover the text one by one */
-  .bar:has([data-ink=page])::before,.foot:has([data-ink=page])::before{content:"";position:fixed;inset:0 0 auto;height:var(--bar);background:#000;z-index:39}
-  .foot:has([data-ink=page])::before{inset:auto 0 0}
   .foot .long{display:none}.foot .short{display:inline}
 }
 @media (prefers-reduced-motion:reduce){
